@@ -1,16 +1,29 @@
+version: '3.8'
+
 services:
   openclaw-gateway:
     image: ${OPENCLAW_IMAGE:-openclaw:local}
     environment:
       HOME: /home/node
       TERM: xterm-256color
+      OPENCLAW_GATEWAY_MODE: local
+      OPENCLAW_ALLOW_UNCONFIGURED: "true"
       OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
+      OPENCLAW_TOKEN: ${OPENCLAW_TOKEN}
+      OPENCLAW_DEVICE_ID: ${OPENCLAW_DEVICE_ID}
+      OPENCLAW_DEVICE_TOKEN: ${OPENCLAW_DEVICE_TOKEN}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
       CLAUDE_AI_SESSION_KEY: ${CLAUDE_AI_SESSION_KEY}
       CLAUDE_WEB_SESSION_KEY: ${CLAUDE_WEB_SESSION_KEY}
       CLAUDE_WEB_COOKIE: ${CLAUDE_WEB_COOKIE}
     volumes:
+      # Config directory
       - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
+      # Workspace directory (pode estar vazio, é criado pelo gateway)
       - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      # IMPORTANTE: Montar a raiz do projeto para o gateway acessar AGENTS.md
+      - /root/meu-projeto-ia:/workspace
     ports:
       - "${OPENCLAW_GATEWAY_PORT:-18789}:18789"
       - "${OPENCLAW_BRIDGE_PORT:-18790}:18790"
@@ -25,6 +38,7 @@ services:
         "${OPENCLAW_GATEWAY_BIND:-lan}",
         "--port",
         "18789",
+        "--allow-unconfigured",
       ]
 
   openclaw-cli:
@@ -32,15 +46,29 @@ services:
     environment:
       HOME: /home/node
       TERM: xterm-256color
+      OPENCLAW_GATEWAY_MODE: local
+      OPENCLAW_ALLOW_UNCONFIGURED: "true"
       OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
+      OPENCLAW_TOKEN: ${OPENCLAW_TOKEN}
+      OPENCLAW_DEVICE_ID: ${OPENCLAW_DEVICE_ID}
+      OPENCLAW_DEVICE_TOKEN: ${OPENCLAW_DEVICE_TOKEN}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
       BROWSER: echo
       CLAUDE_AI_SESSION_KEY: ${CLAUDE_AI_SESSION_KEY}
       CLAUDE_WEB_SESSION_KEY: ${CLAUDE_WEB_SESSION_KEY}
       CLAUDE_WEB_COOKIE: ${CLAUDE_WEB_COOKIE}
     volumes:
+      # Config directory
       - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
+      # Workspace directory
       - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      # IMPORTANTE: Montar a raiz do projeto para o CLI acessar AGENTS.md
+      - /root/meu-projeto-ia:/workspace
     stdin_open: true
     tty: true
     init: true
     entrypoint: ["node", "dist/index.js"]
+    command: ["cli", "--allow-unconfigured"]
+    depends_on:
+      - openclaw-gateway
